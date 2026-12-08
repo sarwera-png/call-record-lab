@@ -21,9 +21,15 @@ jobs:
 
       - name: Build Debug APK
         run: |
-          if [ -d "android-project" ]; then
-            cd android-project
+          PROJECT_FILE=$(find . -maxdepth 4 \( -name "settings.gradle" -o -name "settings.gradle.kts" \) | head -n 1)
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "ERROR: settings.gradle nahi mili! Repo mein ye files hain:"
+            find . -maxdepth 3 -not -path '*/.*'
+            exit 1
           fi
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          echo "Project folder mil gaya: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
           gradle assembleDebug
 
       - uses: actions/upload-artifact@v4
