@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Call Record Lab</string>
+    <string name="accessibility_service_label">Call Record Helper</string>
+    <string name="accessibility_service_description">Call Record Lab diagnostic helper for testing Android 10–16 two-way call audio capture eligibility with VOICE_RECOGNITION on Honor X9d (MagicOS).</string>
+</resources>
