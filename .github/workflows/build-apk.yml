@@ -17,22 +17,42 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.11.1'
 
-      - name: Build Debug APK
+      - name: Arrange files and Build APK
         run: |
-          PROJECT_FILE=$(find . -maxdepth 4 \( -name "settings.gradle" -o -name "settings.gradle.kts" \) | head -n 1)
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: settings.gradle nahi mili! Repo mein ye files hain:"
-            find . -maxdepth 3 -not -path '*/.*'
-            exit 1
-          fi
-          PROJECT_DIR=$(dirname "$PROJECT_FILE")
-          echo "Project folder mil gaya: $PROJECT_DIR"
-          cd "$PROJECT_DIR"
+          mkdir -p work/app/src/main/res/xml work/app/src/main/res/values
+          cp settings.gradle.kts work/settings.gradle.kts
+          grep -q ':app' work/settings.gradle.kts || echo 'include(":app")' >> work/settings.gradle.kts
+
+          for f in build.gradle*.kts; do
+            [ -f "$f" ] || continue
+            if grep -qE "defaultConfig|buildFeatures|kotlinOptions" "$f"; then
+              cp "$f" work/app/build.gradle.kts
+            else
+              cp "$f" work/build.gradle.kts
+            fi
+          done
+
+          [ -f AndroidManifest.xml ] && cp AndroidManifest.xml work/app/src/main/
+          [ -f strings.xml ] && cp strings.xml work/app/src/main/res/values/
+          [ -f accessibility_service_config.xml ] && cp accessibility_service_config.xml work/app/src/main/res/xml/
+          [ -f file_paths.xml ] && cp file_paths.xml work/app/src/main/res/xml/
+
+          for f in *.kt; do
+            [ -f "$f" ] || continue
+            PKG=$(grep -m1 '^package ' "$f" | awk '{print $2}' | tr -d '\r' | tr '.' '/')
+            mkdir -p "work/app/src/main/java/${PKG:-com/callrecordlab/poc}"
+            cp "$f" "work/app/src/main/java/${PKG:-com/callrecordlab/poc}/"
+          done
+
+          printf "android.useAndroidX=true\nandroid.enableJetifier=true\norg.gradle.jvmargs=-Xmx2048m\n" > work/gradle.properties
+
+          cd work
           gradle assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
           name: CallRecordLab-APK
-          path: "**/app/build/outputs/apk/debug/*.apk"
+          path: work/app/build/outputs/apk/debug/*.apk
+          
